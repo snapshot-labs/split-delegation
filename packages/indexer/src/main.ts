@@ -25,10 +25,6 @@ const POLL_INTERVAL = 5_000
 const REQUEST_TIMEOUT = 30_000
 const RETRY_PAUSES = [10, 100, 500, 2000, 10000, 20000]
 
-// Our Keycard key, so brovider (rpc.snapshot.org) counts these requests as
-// ours. Sent as a header, never in the URL, and never to another RPC
-const BROVIDER_API_KEY = process.env.BROVIDER_API_KEY
-
 async function run() {
   const checkpoints = await prisma.checkpoint.findMany()
   const cpMainnet = checkpoints.find((c) => c.chainId == 1)
@@ -55,15 +51,16 @@ async function run() {
  */
 async function sync(chain: ChainConfig, index: number) {
   const { chainId } = chain
-  const isBrovider = chain.rpc.startsWith('https://rpc.snapshot.org/')
+  // our Keycard key, so brovider counts these requests as ours: sent as a
+  // header, never in the URL, and only to brovider (rpc.snapshot.org)
+  const apiKey =
+    chain.rpc.startsWith('https://rpc.snapshot.org/') &&
+    process.env.BROVIDER_API_KEY
   const client = createPublicClient({
     transport: http(chain.rpc, {
       timeout: REQUEST_TIMEOUT,
       retryCount: 0,
-      fetchOptions:
-        BROVIDER_API_KEY && isBrovider
-          ? { headers: { 'x-api-key': BROVIDER_API_KEY } }
-          : undefined,
+      fetchOptions: apiKey ? { headers: { 'x-api-key': apiKey } } : undefined,
     }),
   })
 
