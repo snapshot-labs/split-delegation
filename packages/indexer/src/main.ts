@@ -51,8 +51,17 @@ async function run() {
  */
 async function sync(chain: ChainConfig, index: number) {
   const { chainId } = chain
+  // our Keycard key, so brovider counts these requests as ours: sent as a
+  // header, never in the URL, and only to brovider (rpc.snapshot.org)
+  const apiKey =
+    chain.rpc.startsWith('https://rpc.snapshot.org/') &&
+    process.env.BROVIDER_API_KEY
   const client = createPublicClient({
-    transport: http(chain.rpc, { timeout: REQUEST_TIMEOUT, retryCount: 0 }),
+    transport: http(chain.rpc, {
+      timeout: REQUEST_TIMEOUT,
+      retryCount: 0,
+      fetchOptions: apiKey ? { headers: { 'x-api-key': apiKey } } : undefined,
+    }),
   })
 
   console.log(`Starting processor for ${chain.shortName}`)
